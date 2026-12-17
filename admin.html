@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monster Mission · Responses Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1038;--bg:#2b1b66;--card:#fff4de;--pink:#ff5fa2;--sun:#ffd23f;--mint:#33d6a6;--sky:#6a8dff;--shade:#0f0726;--disp:"Bungee","Arial Black",system-ui,sans-serif;--body:"Figtree",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);background-image:radial-gradient(rgba(255,255,255,.07) 1.5px,transparent 1.5px);background-size:22px 22px;color:var(--ink);font:500 15px/1.45 var(--body)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.brand{font:400 28px/1 var(--disp);color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--shade)}
+.brand span{color:var(--pink)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 6px 0 var(--shade);padding:18px 20px;margin-bottom:18px}
+.login-box{max-width:420px;margin:80px auto;text-align:center}
+.login-box h1{font:400 24px/1.1 var(--disp);margin:0 0 8px}
+.field,select{font:700 15px/1.3 var(--body);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 14px}
+.field{width:100%}
+.btn{font:400 14px/1 var(--disp);letter-spacing:.02em;border:3px solid var(--ink);border-radius:12px;padding:11px 16px;background:var(--pink);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn.mint{background:var(--mint)}
+.btn.sun{background:var(--sun)}
+.btn.ghost{background:#fff}
+.btn.sm{padding:6px 10px;font-size:12px;border-width:2px;box-shadow:2px 2px 0 var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:4px 5px 0 var(--shade);padding:16px}
+.kpi b{display:block;font:400 30px/1 var(--disp);color:var(--ink);margin-bottom:4px}
+.kpi span{font-weight:800;font-size:13px;color:#5d4d86;text-transform:uppercase;letter-spacing:.04em}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:18px}
+.chart h3{margin:0 0 12px;font-size:16px;font-weight:800}
+.bar-row{display:grid;grid-template-columns:130px 1fr 44px;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;font-weight:700}
+.bar-track{height:14px;background:rgba(27,16,56,.1);border-radius:999px;overflow:hidden;border:1.5px solid var(--ink)}
+.bar-fill{height:100%;background:var(--pink);border-radius:999px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.toolbar .field{flex:1;min-width:200px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;border:3px solid var(--ink);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:2px solid #efe4cc;text-align:left;font-size:14px;vertical-align:middle}
+th{background:var(--ink);color:var(--sun);font:400 12px/1.2 var(--disp);letter-spacing:.03em;white-space:nowrap}
+tr:hover td{background:#fff9eb}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;border:2px solid var(--ink);font-weight:800;font-size:12px;background:var(--sun)}
+.err{color:#b0003a;font-weight:800;margin-top:10px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,7,38,.72);display:grid;place-items:center;padding:16px;z-index:100}
+.modal{background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:6px 7px 0 var(--shade);max-width:720px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--ink);color:var(--sun)}
+.modal-head h2{margin:0;font:400 18px/1 var(--disp)}
+.modal-body{padding:16px 18px;overflow-y:auto}
+.qa{padding:8px 0;border-bottom:1.5px dashed rgba(27,16,56,.18)}
+.qa b{display:block;font-size:13px;color:#5d4d86}
+.qa span{font-weight:800;font-size:15px}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginView" class="card login-box">
+    <h1>Monster Mission Admin</h1>
+    <p style="margin:0 0 14px;font-weight:700;color:#5d4d86">Enter your admin password to view recorded survey responses.</p>
+    <form id="loginForm" style="display:grid;gap:12px">
+      <input class="field" id="pw" type="password" placeholder="Admin password" required autocomplete="current-password">
+      <button class="btn mint" type="submit">Unlock Dashboard</button>
+    </form>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <div id="dashView" hidden>
+    <div class="topbar">
+      <div class="brand">Monster <span>Mission</span> · Responses</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sun" id="refreshBtn" type="button">Refresh</button>
+        <button class="btn mint" id="xlsxBtn" type="button">Export Excel (.xlsx)</button>
+        <button class="btn ghost" id="csvBtn" type="button">Export CSV</button>
+        <button class="btn ghost" id="logoutBtn" type="button">Log out</button>
+      </div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+    <div class="charts" id="charts"></div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input class="field" id="search" type="search" placeholder="Search by contact, favourite character, or ID…">
+        <select id="filterMonster">
+          <option value="">All monsters</option>
+          <option value="pink">Pink</option>
+          <option value="navy">Dark-blue</option>
+          <option value="duo">Yellow-and-orange</option>
+          <option value="plus">Yellow (plus-sign eyes)</option>
+          <option value="goog">Orange (googly eyes)</option>
+          <option value="red">Red (bunny ears)</option>
+        </select>
+        <select id="filterMerch">
+          <option value="">All respondents</option>
+          <option value="Yes">Merch buyers (Q10=Yes)</option>
+          <option value="No">Non-buyers (Q10=No)</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Submitted</th>
+              <th>Monster</th>
+              <th>Age</th>
+              <th>Merch?</th>
+              <th>Steal / Hard No</th>
+              <th>Buy Plush?</th>
+              <th>Name Vibe</th>
+              <th>Contact</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="mTitle">Response Details</h2>
+      <button class="btn sm sun" id="mClose" type="button">Close</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const Q_LABELS={
+  1:'Age',2:'Gender',3:'Current quest',4:'Home base',5:'Monthly fun budget',
+  6:'Watch frequency',7:'Watchlist',8:'Favourite character',9:'Cartoons are… (1-5)',
+  10:'Bought merch (12m)',11:'Stash items',12:'Items bought (12m)',13:'Total spent',14:'Biggest splurge',
+  15:'Who for',16:'Purchase drivers',17:'Shopping channels',18:'Discovery channels',
+  19:'Labubu status',20:'Bought blind box',21:'Max blind box price',
+  22:'Plushie: Too cheap (₹)',23:'Plushie: Steal (₹)',24:'Plushie: Pricey (₹)',25:'Plushie: Hard no (₹)',26:'Keychain fair price',
+  27:'Monster vibe (1-5)',28:'Words that fit',29:'Favourite monster',30:'₹800 duel (Plush vs Labubu)',
+  31:'Buy plushie?',32:'Plushie WTP',33:'Clip keychain?',34:'Keychain WTP',35:'Blind box hype (1-5)',36:'Take one home',
+  37:'Name reaction',38:'Appeal after name',39:'Watch show/film?',40:'Giveaway contact',41:'Ideal Saturday'
+};
+
+let ALL=[];
+let PW=sessionStorage.getItem('mm_admin_pw')||'';
+
+async function load(){
+  $('#loginErr').textContent='';
+  try{
+    const res=await fetch('/.netlify/functions/responses',{headers:{'x-admin-password':PW}});
+    if(res.status===401){
+      sessionStorage.removeItem('mm_admin_pw');
+      $('#loginView').hidden=false;
+      $('#dashView').hidden=true;
+      if(PW)$('#loginErr').textContent='Incorrect password. Please try again.';
+      return;
+    }
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    ALL=data.responses||[];
+    sessionStorage.setItem('mm_admin_pw',PW);
+    $('#loginView').hidden=true;
+    $('#dashView').hidden=false;
+    renderAll();
+  }catch(e){
+    $('#loginErr').textContent='Could not reach backend (/.netlify/functions/responses). Make sure the site is deployed with Netlify Functions.';
+  }
+}
+
+function fmtVal(v){return Array.isArray(v)?v.join('; '):(v??'')}
+function avgNum(qid){
+  const nums=ALL.map(r=>Number(r.answers?.[qid])).filter(n=>Number.isFinite(n)&&n>0);
+  if(!nums.length)return '—';
+  return '₹'+Math.round(nums.reduce((a,b)=>a+b,0)/nums.length).toLocaleString('en-IN');
+}
+function countBy(fn){
+  const m={};
+  for(const r of ALL){const k=fn(r)||'Unspecified';m[k]=(m[k]||0)+1}
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+function renderChart(title,entries,color='var(--pink)'){
+  const max=Math.max(1,...entries.map(e=>e[1]));
+  return `<div class="card chart"><h3>${esc(title)}</h3>${
+    entries.length?entries.map(([k,v])=>`<div class="bar-row"><span title="${esc(k)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/max*100).toFixed(1)}%;background:${color}"></div></div><span style="text-align:right">${v}</span></div>`).join('')
+    :'<p style="color:#6b5a93;font-weight:700">No data yet.</p>'
+  }</div>`;
+}
+
+function renderAll(){
+  const total=ALL.length;
+  const buyers=ALL.filter(r=>r.answers?.[10]==='Yes').length;
+  const buyerPct=total?Math.round(buyers/total*100)+'%':'—';
+  const contacts=ALL.filter(r=>r.contact&&r.contact.trim()).length;
+  $('#kpis').innerHTML=`
+    <div class="kpi"><b>${total}</b><span>Total Responses</span></div>
+    <div class="kpi"><b>${buyerPct}</b><span>Merch Buyers (Q10)</span></div>
+    <div class="kpi"><b>${avgNum(23)}</b><span>Avg “Steal” Price</span></div>
+    <div class="kpi"><b>${avgNum(25)}</b><span>Avg “Hard No” Price</span></div>
+    <div class="kpi"><b>${contacts}</b><span>Plushie Draw Entries</span></div>
+  `;
+  $('#charts').innerHTML=
+    renderChart('Monster Results (Q41)',countBy(r=>r.resultLabel||r.result),'var(--pink)')+
+    renderChart('Would Buy Plushie (Q31)',countBy(r=>r.answers?.[31]),'var(--mint)')+
+    renderChart('₹800 Duel: Plushie vs Labubu (Q30)',countBy(r=>r.answers?.[30]),'var(--sun)');
+  renderTable();
+}
+
+function renderTable(){
+  const q=($('#search').value||'').toLowerCase().trim();
+  const fm=$('#filterMonster').value;
+  const fb=$('#filterMerch').value;
+  const rows=ALL.filter(r=>{
+    if(fm&&r.result!==fm)return false;
+    if(fb&&r.answers?.[10]!==fb)return false;
+    if(q){
+      const hay=[r.id,r.contact,r.resultLabel,r.answers?.[8]].join(' ').toLowerCase();
+      if(!hay.includes(q))return false;
+    }
+    return true;
+  });
+  $('#tbody').innerHTML=rows.length?rows.map(r=>{
+    const dt=r.submittedAt?new Date(r.submittedAt).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}):'—';
+    const a=r.answers||{};
+    return `<tr>
+      <td style="white-space:nowrap">${esc(dt)}</td>
+      <td><span class="pill">${esc(r.resultLabel||r.result)}</span></td>
+      <td>${esc(a[1]||'—')}</td>
+      <td>${esc(a[10]||'—')}</td>
+      <td style="white-space:nowrap">${a[23]?'₹'+a[23]:'—'} / ${a[25]?'₹'+a[25]:'—'}</td>
+      <td>${esc(a[31]||'—')}</td>
+      <td>${esc(a[37]||'—')}</td>
+      <td>${esc(r.contact||'—')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn sm mint" data-view="${esc(r.id)}" type="button">View</button>
+        <button class="btn sm ghost" data-del="${esc(r.id)}" type="button">Delete</button>
+      </td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="9" style="text-align:center;padding:24px;font-weight:700;color:#6b5a93">No responses match your filters yet.</td></tr>`;
+}
+
+function openModal(id){
+  const r=ALL.find(x=>x.id===id);if(!r)return;
+  $('#mTitle').textContent=`Response ${r.id} · ${r.resultLabel||r.result}`;
+  const a=r.answers||{};
+  let html=`<div class="qa"><b>Submitted</b><span>${esc(new Date(r.submittedAt).toLocaleString('en-IN'))} (${r.durationSec||0}s · ${r.xp||0} XP)</span></div>`;
+  for(let i=1;i<=41;i++){
+    if(a[i]!==undefined&&a[i]!==''){
+      html+=`<div class="qa"><b>Q${i}. ${esc(Q_LABELS[i])}</b><span>${esc(fmtVal(a[i]))}</span></div>`;
+    }
+  }
+  $('#mBody').innerHTML=html;
+  $('#modal').hidden=false;
+}
+
+async function deleteRow(id){
+  if(!confirm('Delete response '+id+'? This cannot be undone.'))return;
+  const res=await fetch('/.netlify/functions/responses?id='+encodeURIComponent(id),{
+    method:'DELETE',headers:{'x-admin-password':PW}
+  });
+  if(res.ok){ALL=ALL.filter(x=>x.id!==id);renderAll()}
+}
+
+function fmtIST(iso){
+  if(!iso)return '';
+  try{
+    return new Date(iso).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+  }catch{return iso}
+}
+function buildExportData(){
+  const headers=['ID','Submitted (IST)','Duration (sec)','XP','Monster Result',...Array.from({length:41},(_,i)=>`Q${i+1}: ${Q_LABELS[i+1]}`)];
+  const rows=ALL.map(r=>{
+    const a=r.answers||{};
+    return [r.id,fmtIST(r.submittedAt),r.durationSec||0,r.xp||0,r.resultLabel||r.result||'',...Array.from({length:41},(_,i)=>fmtVal(a[i+1]))];
+  });
+  return {headers,rows};
+}
+function exportCSV(){
+  const {headers,rows}=buildExportData();
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[headers.map(cell).join(','),...rows.map(r=>r.map(cell).join(','))];
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`monster-mission-responses-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();URL.revokeObjectURL(url);
+}
+function exportXLSX(){
+  if(typeof XLSX==='undefined'){exportCSV();return}
+  const {headers,rows}=buildExportData();
+  const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
+  ws['!cols']=headers.map((h,i)=>{
+    const maxLen=Math.max(h.length,...rows.map(r=>String(r[i]??'').length));
+    return {wch:Math.min(42,Math.max(12,maxLen+2))};
+  });
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Responses');
+  XLSX.writeFile(wb,`monster-mission-responses-${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();PW=$('#pw').value;load()});
+$('#refreshBtn').addEventListener('click',load);
+$('#csvBtn').addEventListener('click',exportCSV);
+$('#xlsxBtn').addEventListener('click',exportXLSX);
+$('#logoutBtn').addEventListener('click',()=>{sessionStorage.removeItem('mm_admin_pw');PW='';$('#pw').value='';$('#dashView').hidden=true;$('#loginView').hidden=false});
+$('#search').addEventListener('input',renderTable);
+$('#filterMonster').addEventListener('change',renderTable);
+$('#filterMerch').addEventListener('change',renderTable);
+$('#mClose').addEventListener('click',()=>$('#modal').hidden=true);
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+$('#tbody').addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]');if(v){openModal(v.dataset.view);return}
+  const d=e.target.closest('[data-del]');if(d){deleteRow(d.dataset.del)}
+});
+
+if(PW)load();
+})();
+</script>
+</body>
+</html>
