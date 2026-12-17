@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monster Mission</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: sticker-style cream cards on a night-arcade field, one question per screen, HUD pinned on top. */
+:root{--ink:#1b1038;--bg:#2b1b66;--card:#fff4de;--pink:#ff5fa2;--sun:#ffd23f;--mint:#33d6a6;--sky:#6a8dff;--shade:#0f0726;--disp:"Bungee","Arial Black",system-ui,sans-serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);background-image:radial-gradient(rgba(255,255,255,.07) 1.5px,transparent 1.5px);background-size:22px 22px;color:var(--card);font:500 17px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+#hud{position:sticky;top:0;z-index:20;background:rgba(43,27,102,.94);backdrop-filter:blur(6px);padding:10px 16px 8px;border-bottom:2px solid rgba(255,255,255,.08)}
+.hud-in{max-width:600px;margin:0 auto}
+.hud-row{display:flex;align-items:center;gap:10px;min-height:48px}
+.mo{width:44px;height:48px;flex:none;animation:float 3s ease-in-out infinite}
+.mo.hop{animation:hop .5s ease}
+.mo .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.mo .m2{display:none}.mo.happy .m1{display:none}.mo.happy .m2{display:block}
+.bubble{flex:1;min-width:0;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:4px 10px;font-weight:800;font-size:14px;line-height:1.25;position:relative;opacity:0;transform:translateX(-6px);transition:opacity .25s,transform .25s}
+.bubble.on{opacity:1;transform:none}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:7px solid var(--ink);border-left:0}
+.chips{display:flex;gap:6px;margin-left:auto;flex:none}
+.chip{font:400 13px/1 var(--disp);background:var(--ink);color:var(--card);border-radius:999px;padding:8px 10px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.chip.xp{background:var(--sun);color:var(--ink)}
+.chip.xp.pulse{animation:pulse .4s ease}
+.chip.fire{background:var(--pink);color:var(--ink)}
+.chip svg{width:12px;height:14px}
+.quest{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:6px}
+.seg{display:flex;flex-direction:column;gap:3px;align-items:center;font:400 10px/1 var(--disp);color:rgba(255,244,222,.5)}
+.seg i{display:block;width:100%;height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+.seg i b{display:block;height:100%;width:0;background:var(--sun);border-radius:6px;transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+.seg.cur{color:var(--sun)}
+.seg.done i b{background:var(--mint)}
+.seg.done{color:var(--mint)}
+@keyframes float{50%{transform:translateY(-3px)}}
+@keyframes hop{30%{transform:translateY(-9px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes pulse{40%{transform:scale(1.22)}}
+
+#stage{max-width:600px;margin:0 auto;padding:18px 16px 56px}
+.card{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:22px;box-shadow:6px 7px 0 var(--shade);padding:20px 18px 22px;animation:rise .32s cubic-bezier(.2,.9,.3,1.1)}
+@media(min-width:520px){.card{padding:26px 28px 28px}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985)}}
+h1,h2{font-family:var(--body);font-weight:800;margin:0;text-wrap:balance;outline:none}
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:12px;font:400 13px/1 var(--disp)}
+.qn{background:var(--ink);color:var(--sun);padding:7px 10px;border-radius:8px}
+.qn small{opacity:.6;font-size:10px}
+.lvname{color:#6b5a93;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.q h1{font-size:clamp(23px,6vw,30px);line-height:1.15}
+.hint{margin:8px 0 0;color:#5d4d86;font-weight:700;font-size:15px}
+.ctx{margin:0 0 12px;padding:10px 12px;background:#ffe9b0;border:2px dashed var(--ink);border-radius:12px;font-weight:700;font-size:15px}
+figure.vis{margin:16px 0 4px;background:#ffe9b0;border:3px solid var(--ink);border-radius:16px;padding:8px;text-align:center;overflow:hidden}
+figure.vis svg{display:block;width:100%;height:auto;max-height:290px}
+figure.vis img.vis-img{display:block;width:100%;height:auto;border-radius:10px;object-fit:cover}
+figure.vis figcaption{font-weight:700;font-size:14px;color:#5d4d86;padding:8px 8px 4px}
+.opts{display:grid;gap:12px;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.opts.wide{grid-template-columns:1fr}
+.opt,.pip,.btn{font-family:var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.opt{position:relative;text-align:left;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:14px 44px 14px 16px;font-weight:800;font-size:17px;line-height:1.2;box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .15s}
+.opt:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink);background:#fff9ea}
+.opt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.opt::after{content:"";position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border:3px solid var(--ink);border-radius:7px;background:#fff;transition:background .15s}
+.opt[aria-pressed=true]{background:var(--sun);transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);animation:pop .3s ease}
+.opt[aria-pressed=true]::after{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.500 8.500l3 3 6-7' fill='none' stroke='%23ffd23f' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.opt.off{opacity:.45;pointer-events:none}
+.opt.pic{padding:10px 10px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.opt.pic::after{right:8px;top:8px;margin:0;width:20px;height:20px;z-index:2}
+.opt.pic svg{width:100%;max-width:120px;height:auto;display:block}
+.opt.pic img.mon-img{width:100%;max-width:140px;aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:2.5px solid var(--ink);display:block;background:#fff}
+.opt.pic span{font-size:15px}
+.opts.two{grid-template-columns:repeat(2,1fr)}
+.opts.two .opt.span{grid-column:1/-1;text-align:center;padding:14px}
+@keyframes pop{40%{transform:translate(2px,2px) scale(1.04)}}
+.pips{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:20px}
+.pip{aspect-ratio:1;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;font:400 26px/1 var(--disp);box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .15s}
+.pip:nth-child(1){font-size:20px}.pip:nth-child(2){font-size:23px}.pip:nth-child(4){font-size:29px}.pip:nth-child(5){font-size:32px}
+.pip:hover{transform:translate(-1px,-3px) rotate(-3deg);box-shadow:4px 5px 0 var(--ink)}
+.pip[aria-pressed=true]{background:var(--pink);transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.ends{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-weight:800;font-size:14px;color:#5d4d86}
+.ends span:last-child{text-align:right}
+.field{display:block;width:100%;margin-top:18px;font:700 19px/1.3 var(--body);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:14px 16px;box-shadow:inset 3px 3px 0 rgba(27,16,56,.12)}
+.field:focus{outline:3px solid var(--mint);outline-offset:2px}
+.numwrap{display:flex;align-items:center;gap:10px;margin-top:16px}
+.numwrap .rs{font:400 30px/1 var(--disp)}
+.numwrap .field{margin:0;font:400 30px/1 var(--disp);letter-spacing:.02em}
+.ptag{position:relative;margin:18px auto 0;width:max-content;max-width:100%;min-width:160px;background:var(--sun);border:3px solid var(--ink);border-radius:10px 26px 26px 10px;padding:10px 22px 10px 38px;font:400 28px/1 var(--disp);text-align:center;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--ink)}
+.ptag::before{content:"";position:absolute;left:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--card);border:3px solid var(--ink)}
+.warn{margin:12px 0 0;padding:8px 12px;background:#ffd9e6;border:2px solid var(--ink);border-radius:10px;font-weight:700;font-size:14px}
+.actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:22px}
+.btn{font:400 16px/1 var(--disp);letter-spacing:.02em;border:3px solid var(--ink);border-radius:14px;padding:14px 20px;background:var(--pink);color:var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:#5d4d86;padding:14px 8px;font-size:14px}
+.btn.ghost:hover{color:var(--ink);transform:none;box-shadow:none}
+.btn.big{font-size:20px;padding:18px 26px;width:100%}
+.btn[disabled]{opacity:.4;pointer-events:none;box-shadow:none}
+.btn.mint{background:var(--mint)}
+:is(.opt,.pip,.btn,.field):focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.xpfloat{position:fixed;z-index:60;pointer-events:none;font:400 22px/1 var(--disp);color:var(--sun);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;animation:floatup .9s ease-out forwards}
+@keyframes floatup{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-60px) scale(1.2)}}
+
+.welcome{text-align:center}
+.logo{font:400 clamp(42px,13vw,72px)/.92 var(--disp);margin:6px 0 4px;color:var(--pink);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);transform:rotate(-2deg);text-transform:uppercase}
+.logo span{display:block;color:var(--sun)}
+.sub{font:800 18px/1.3 var(--body);margin:12px 0 0}
+.copy{margin:14px auto 0;max-width:46ch;font-weight:500;font-size:16px;color:#3a2a63}
+.rules{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 6px;padding:0}
+.rules li{list-style:none;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:6px 12px;font-weight:800;font-size:14px}
+.ghosts{display:flex;justify-content:center;gap:6px;margin:12px 0 0}
+.ghosts svg{width:15%;max-width:74px;height:auto;animation:float 2.6s ease-in-out infinite}
+.ghosts svg:nth-child(2n){animation-delay:.4s}.ghosts svg:nth-child(3n){animation-delay:.8s}
+.inter{text-align:center}
+.cleared{display:flex;align-items:center;gap:14px;text-align:left;background:var(--ink);color:var(--card);border-radius:16px;padding:12px 14px;margin:-4px 0 20px}
+.cleared b{display:block;font:400 17px/1.1 var(--disp);color:var(--sun)}
+.cleared span{font-weight:700;font-size:14px}
+.badge{flex:none;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font:400 24px/1 var(--disp);color:var(--ink);border:3px solid var(--card);transform:rotate(-6deg);animation:stamp .5s cubic-bezier(.3,1.6,.5,1) both}
+.badge.b1{background:var(--sun)}.badge.b2{background:var(--pink)}.badge.b3{background:var(--mint)}.badge.b4{background:var(--sky)}.badge.b5{background:#ff9a3d}.badge.b6{background:#c59bff}.badge.b7{background:#ff6b6b}.badge.b8{background:#fff}
+@keyframes stamp{from{transform:scale(2.4) rotate(14deg);opacity:0}}
+.stamp{white-space:nowrap;font:400 clamp(48px,16vw,92px)/.9 var(--disp);color:var(--pink);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:5px 6px 0 var(--ink);transform:rotate(-4deg);animation:stamp .55s cubic-bezier(.3,1.5,.5,1) both}
+.kick{font:400 13px/1 var(--disp);letter-spacing:.08em;text-transform:uppercase;color:#6b5a93;margin:12px 0 4px}
+.inter h2{font-size:clamp(26px,7vw,34px);line-height:1.1}
+.flavor{margin:10px auto 0;max-width:40ch;font-weight:700;font-size:18px}
+.inter figure{margin:16px 0 0}
+.inter figure svg{width:100%;height:auto;max-height:260px;display:block}
+.inter figure img.reveal-img{width:100%;height:auto;border-radius:16px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);display:block}
+.inter .btn{margin-top:20px}
+.tt{font:400 clamp(36px,12vw,60px)/.95 var(--disp);text-transform:uppercase;margin:4px 0 0;color:var(--ink)}
+.tt span{display:inline-block;animation:letter .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes letter{from{opacity:0;transform:translateY(-34px) rotate(-12deg) scale(.6)}}
+.bob{animation:bobg 2.8s ease-in-out infinite;animation-delay:var(--d,0s);transform-box:fill-box}
+@keyframes bobg{50%{transform:translateY(-5px)}}
+.popin{animation:popin .55s cubic-bezier(.3,1.6,.5,1) both;animation-delay:var(--d,0s);transform-box:fill-box;transform-origin:50% 100%}
+@keyframes popin{from{opacity:0;transform:scale(.3) translateY(20px)}}
+.reveal{text-align:center}
+.mbox{width:min(70%,260px);margin:10px auto 0;display:block;cursor:pointer;background:none;border:0;padding:0}
+.mbox svg{width:100%;height:auto;display:block;animation:float 2.4s ease-in-out infinite}
+.mbox.shake svg{animation:shake .9s ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg) scale(1.04)}30%{transform:rotate(9deg) scale(1.08)}45%{transform:rotate(-12deg) scale(1.1)}60%{transform:rotate(12deg) scale(1.12)}80%{transform:rotate(-5deg) scale(1.15)}}
+.result{text-align:center}
+.result .hero{width:min(68%,240px);margin:10px auto 12px;animation:popin .7s cubic-bezier(.3,1.6,.5,1) both}
+.result .hero img.hero-img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:20px;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);display:block;animation:float 2.8s ease-in-out infinite}
+.rname{font:400 clamp(28px,8.5vw,46px)/1.02 var(--disp);color:var(--pink);-webkit-text-stroke:2.500px var(--ink);paint-order:stroke fill;text-shadow:3px 4px 0 var(--ink);margin:6px 0 0;text-transform:uppercase;text-wrap:balance}
+.rtxt{font-weight:800;font-size:19px;margin:12px auto 0;max-width:34ch}
+.stats{display:flex;justify-content:center;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+.stat{background:var(--ink);color:var(--card);border-radius:14px;padding:10px 16px;min-width:96px}
+.stat b{display:block;font:400 24px/1 var(--disp);color:var(--sun)}
+.stat span{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0}
+.shelf .badge{width:40px;height:40px;font-size:17px;border-radius:12px;border-width:2px;border-color:var(--ink);animation-delay:var(--d,0s)}
+.note{margin:14px auto 0;max-width:42ch;font-weight:700;font-size:15px;color:#3a2a63}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px;border:2px solid var(--ink);background:#fff}
+.sync-pill.ok{background:#d7f9ec}
+.sync-pill.err{background:#ffd9e6;cursor:pointer}
+.share{display:flex;gap:10px;margin-top:18px}
+.share .field{margin:0;font-size:14px;padding:12px;flex:1;min-width:0}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<!-- Hidden Netlify Forms fallback so responses are ALSO backed up in Netlify Forms -->
+<form name="monster-mission" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="monster-mission">
+  <input name="bot-field">
+  <input name="submission_id">
+  <input name="result">
+  <input name="xp">
+  <input name="contact">
+  <textarea name="answers_json"></textarea>
+</form>
+
+<header id="hud" hidden>
+  <div class="hud-in">
+    <div class="hud-row">
+      <svg class="mo" id="mo" viewBox="0 0 48 52" aria-hidden="true"><path d="M6 26C4 10 16 3 24 3s20 7 18 23c-1 10 3 14 3 20-4-3-7 0-10 3-3-3-6-3-9 0-3-3-6-3-9 0-3 3-6 0-10-3 0-6 4-10 3-20Z" fill="#f4eeff" stroke="#1b1038" stroke-width="3" stroke-linejoin="round"/><circle class="eye" cx="17" cy="24" r="3.4" fill="#1b1038"/><circle class="eye" cx="31" cy="24" r="3.4" fill="#1b1038"/><path class="m1" d="M19 33q5 4 10 0" fill="none" stroke="#1b1038" stroke-width="2.6" stroke-linecap="round"/><path class="m2" d="M18 32q6 9 12 0Z" fill="#1b1038"/></svg>
+      <div class="bubble" id="bubble" role="status"></div>
+      <div class="chips">
+        <div class="chip fire" id="fire" hidden><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 0c1 3 5 4 5 8.5A5 5 0 0 1 1 9c0-2 1-3 2-4 0 1.500.6 2 1.200 2C4 4 5 2 6 0Z" fill="#1b1038"/></svg><span id="fireN">3</span></div>
+        <div class="chip xp" id="xpChip"><span id="xp">0</span> XP</div>
+      </div>
+    </div>
+    <div class="quest" id="quest" aria-label="Level progress"></div>
+  </div>
+</header>
+
+<main id="stage"></main>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK='#1b1038';
+
+/* ---------- Original Tiny Terrors Photography Assets ---------- */
+const MON_IMG={
+  pink:'images/plush-pink.webp',
+  plus:'images/plush-plus.webp',
+  goog:'images/plush-goog.webp',
+  duo:'images/plush-duo.webp',
+  navy:'images/plush-navy.webp',
+  red:'images/plush-red.webp'
+};
+const MON_ALT={
+  pink:'Pink monster plushie',
+  plus:'Yellow monster plushie with plus-sign eyes',
+  goog:'Orange monster plushie with googly eyes',
+  duo:'Yellow-and-orange monster plushie',
+  navy:'Dark-blue monster plushie',
+  red:'Red monster plushie with bunny ears'
+};
+const mon=(k,cls='mon-img')=>`<img class="${cls}" src="${MON_IMG[k]||MON_IMG.pink}" alt="${esc(MON_ALT[k]||'Monster plushie')}" loading="eager">`;
+
+function box(x,y,s,c,q='?'){
+  return `<g transform="translate(${x} ${y})"><rect x="0" y="${s*.3}" width="${s}" height="${s*.75}" rx="7" fill="${c}" stroke="${INK}" stroke-width="3.500"/><rect x="-5" y="${s*.12}" width="${s+10}" height="${s*.26}" rx="7" fill="#fff4de" stroke="${INK}" stroke-width="3.500"/><text x="${s/2}" y="${s*.86}" text-anchor="middle" font-family="Bungee,Arial Black,sans-serif" font-size="${s*.42}" fill="${INK}">${q}</text></g>`;
+}
+function boxes(){
+  const cs=['#ff7eb6','#ffd23f','#ff8a2b','#ffb347','#2f3d9c','#ff4d52'];
+  return `<svg viewBox="0 0 360 100" role="img" aria-label="Six mystery boxes in a row"><ellipse cx="180" cy="92" rx="170" ry="6" fill="${INK}" opacity=".15"/>${cs.map((c,i)=>`<g class="bob" style="--d:${i*.18}s">${box(8+i*58,10,46,c)}</g>`).join('')}</svg>`;
+}
+function ghostRow(){
+  const hs=[1,.88,1.05,.92,1,.86];
+  return `<div class="ghosts" aria-hidden="true">${hs.map(h=>`<svg viewBox="0 0 60 70"><path d="M8 46C4 20 20 6 30 6s26 14 22 40c-1 10 4 14 4 20H4c0-6 5-10 4-20Z" fill="#3a2a63" stroke="${INK}" stroke-width="3" transform="translate(0 ${(1-h)*40})"/><text x="30" y="${44+(1-h)*40}" text-anchor="middle" font-family="Bungee,sans-serif" font-size="26" fill="#ffd23f">?</text></svg>`).join('')}</div>`;
+}
+const VIS={
+  lineup:()=>`<img class="vis-img" src="images/lineup-plush.webp" alt="Six cartoon monster plushies: pink, yellow with plus-sign eyes, orange with googly eyes, yellow-and-orange, dark-blue, and red with bunny ears" loading="eager">`,
+  plush:()=>`<img class="vis-img" src="images/lineup-plush.webp" alt="Six 25 cm soft cartoon monster plushies" loading="eager">`,
+  keys:()=>`<img class="vis-img" src="images/lineup-keys.webp" alt="Six cartoon monster keychains and bag charms" loading="eager">`,
+  boxes:()=>boxes()
+};
+
+/* ---------- Content ---------- */
+const LV={
+ 1:{n:'Player profile',s:'Let’s set up your character.',b:'Player One'},
+ 2:{n:'Screen time',s:'Now for the cartoon talk.',b:'Screen Goblin'},
+ 3:{n:'Your stash',s:'Time to check your shelf.',b:'Stash Keeper'},
+ 4:{n:'Mystery box round',s:'Blind boxes, collectibles and the whole Labubu thing.',b:'Mystery Opener'},
+ 5:{n:'The price is right',s:'Go with your gut. Picture a 25 cm plushie of a cartoon character you love.',b:'Price Whisperer'},
+ 6:{n:'Meet the monsters',s:'New characters just dropped. First impressions only.',b:'Monster Spotter'},
+ 7:{n:'The big reveal',s:'Meet the Tiny Terrors, from Digitoonz: little monsters, big mischief, zero horror.',b:'Name Keeper'},
+ 8:{n:'Bonus round',s:'Which Tiny Terror are you?',b:'Terror Unmasked'}
+};
+const CTXP='A 25 cm plushie of a cartoon character you love. At what price would it feel…';
+const QS=[
+ {id:1,lv:1,type:'single',t:'How old are you?',o:['Under 18','18–20','21–22','23–25','Over 25']},
+ {id:2,lv:1,type:'single',t:'Gender',o:['Female','Male','Non-binary','Prefer not to say']},
+ {id:3,lv:1,type:'single',t:'Your current quest',o:['Undergraduate student','Postgraduate student','Working full-time','Other']},
+ {id:4,lv:1,type:'single',t:'Home base',h:'Where you grew up',o:['Metro city','Tier-2 city','Smaller town','Outside India']},
+ {id:5,lv:1,type:'single',t:'Your monthly fun budget',h:'What you spend on yourself, not rent or fees',o:['Under ₹3,000','₹3,000–7,000','₹7,000–15,000','₹15,000+','Prefer not to say']},
+ {id:6,lv:2,type:'single',t:'How often do you watch animated stuff?',h:'Shows, films, anime, shorts',o:['Daily','A few times a week','A few times a month','Rarely','Never']},
+ {id:7,lv:2,type:'multi',t:'What’s on your watchlist?',o:['Anime','Western cartoons','Indian animation','Animated films','Short animations on Instagram or YouTube','None'],none:'None'},
+ {id:8,lv:2,type:'text',t:'Your all-time favourite cartoon or animated character?',h:'Optional. A short answer is perfect.',ph:'Type a name…'},
+ {id:9,lv:2,type:'scale',t:'Hot take: cartoons are…',lo:'Mostly for kids',hi:'For everyone'},
+ {id:10,lv:3,type:'single',t:'Bought any cartoon, anime or character merch in the last 12 months?',h:'Answer No and you skip straight to Level 4.',o:['Yes','No']},
+ {id:11,lv:3,type:'multi',t:'What’s in your stash?',o:['Plushies or soft toys','Keychains or bag charms','Blind boxes or mystery figures','Clothing','Stickers, stationery or phone cases','Figures or collectibles','Home décor','Other']},
+ {id:12,lv:3,type:'single',t:'How many items did you pick up in the last 12 months?',o:['1','2–3','4–6','7–10','More than 10']},
+ {id:13,lv:3,type:'single',t:'Roughly how much did you spend on them in total?',o:['Under ₹500','₹500–1,500','₹1,500–3,000','₹3,000–6,000','₹6,000+']},
+ {id:14,lv:3,type:'single',t:'Your biggest splurge on a single item?',o:['Under ₹300','₹300–700','₹700–1,500','₹1,500–3,000','₹3,000+']},
+ {id:15,lv:3,type:'single',t:'Who were they mostly for?',o:['Me','Gifts for friends','Gifts for younger siblings or kids','A mix']},
+ {id:16,lv:3,type:'multi',max:2,t:'What made you hit “buy”?',o:['I love the character or show','It’s cute or aesthetic','It’s trending or my friends have it','I collect','Gifting','Good value','Limited edition']},
+ {id:17,lv:3,type:'multi',t:'Where do you usually shop for it?',o:['Amazon or Flipkart','Brand websites','Instagram shops','Blinkit, Zepto or Swiggy Instamart','Malls or toy stores (Hamleys, Miniso etc.)','Pop-ups, flea markets or events','Abroad','Other']},
+ {id:18,lv:3,type:'multi',t:'Where do you first spot new characters or merch?',o:['Instagram','YouTube','Friends','OTT platforms','In stores','Pinterest','Other']},
+ {id:19,lv:4,type:'single',t:'Labubu: what’s your status?',o:['I own one','I’ve heard of it but don’t own one','Never heard of it']},
+ {id:20,lv:4,type:'single',t:'Ever bought a blind box or mystery collectible?',o:['Yes, regularly','Yes, once or twice','No, but I’d try','No, not interested']},
+ {id:21,lv:4,type:'single',t:'The most you’d pay for one blind box?',o:['Under ₹300','₹300–600','₹600–1,000','₹1,000–2,000','₹2,000+','I wouldn’t buy one']},
+ {id:22,lv:5,type:'num',ctx:CTXP,t:'…so cheap you’d doubt the quality?'},
+ {id:23,lv:5,type:'num',ctx:CTXP,t:'…like a steal?'},
+ {id:24,lv:5,type:'num',ctx:CTXP,t:'…pricey, but you’d still think about it?'},
+ {id:25,lv:5,type:'num',ctx:CTXP,t:'…a hard no?'},
+ {id:26,lv:5,type:'single',t:'A character keychain or bag charm should cost about…',o:['Under ₹200','₹200–400','₹400–700','₹700+']},
+ {id:27,lv:6,type:'scale',vis:'lineup',t:'Rate their vibe',lo:'Not for me',hi:'Obsessed'},
+ {id:28,lv:6,type:'multi',vis:'lineup',t:'Which words fit them?',o:['Cute','Funny','Cool','Naughty','Weird','Scary','Childish','Collectible']},
+ {id:29,lv:6,type:'mpick',t:'Pick your favourite',o:['Pink one (back left)','Yellow one with plus-sign eyes (back)','Orange one with googly eyes (back)','Yellow-and-orange one (front left)','Dark-blue one (front centre)','Red one with bunny ears (right)','None of them'],k:['pink','plus','goog','duo','navy','red',null],cap:['Pink one','Yellow, plus-sign eyes','Orange, googly eyes','Yellow-and-orange','Dark-blue one','Red, bunny ears','None of them']},
+ {id:30,lv:6,type:'duel',t:'This or that: you’ve got ₹800. Do you buy…',o:['One of these plushies','A Labubu blind box','Neither'],pics:[()=>mon('navy'),()=>`<svg viewBox="0 0 120 120" aria-hidden="true">${box(24,14,72,'#c59bff')}</svg>`,()=>`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="38" fill="#fff" stroke="${INK}" stroke-width="5"/><path d="M34 86 86 34" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></svg>`]},
+ {id:31,lv:6,type:'single',vis:'plush',cap:'These are soft plushies, about 25 cm tall.',t:'Would you buy one?',o:['Definitely','Probably','Not sure','Probably not','Definitely not']},
+ {id:32,lv:6,type:'single',vis:'plush',cap:'These are soft plushies, about 25 cm tall.',t:'What would you pay for one?',o:['Under ₹500','₹500–800','₹800–1,200','₹1,200–1,800','₹1,800+','I wouldn’t buy one']},
+ {id:33,lv:6,type:'single',vis:'keys',t:'Would you clip this onto your bag?',o:['Definitely','Probably','Not sure','Probably not','Definitely not']},
+ {id:34,lv:6,type:'single',vis:'keys',t:'What would you pay for it?',o:['Under ₹300','₹300–500','₹500–800','₹800+','I wouldn’t buy it']},
+ {id:35,lv:6,type:'scale',vis:'boxes',t:'If they came in blind boxes (random monster, collect all 6), how hyped would you be?',lo:'Not at all',hi:'Take my money'},
+ {id:36,lv:6,type:'single',t:'You can only take one home. Which one?',o:['Plushie','Keychain or bag charm','Blind box','Clothing','Stickers or stationery','None']},
+ {id:37,lv:7,type:'single',t:'First reaction to the name “Tiny Terrors”',o:['Love it','Like it','Neutral','Dislike it','Sounds too scary']},
+ {id:38,lv:7,type:'single',t:'Now that you know the name, they feel…',o:['More appealing','About the same','Less appealing']},
+ {id:39,lv:7,type:'single',t:'Would you watch a Tiny Terrors show or film?',o:['Yes','Maybe','No']},
+ {id:40,lv:8,type:'text',t:'Want a shot at winning a plushie?',h:'Drop your email or Instagram handle. Optional.',ph:'Email or @handle'},
+ {id:41,lv:8,type:'single',t:'Pick your ideal Saturday',o:['Keeping the group chat awake all day','Quietly plotting something genius','Saying yes to every plan','Going all in on a new obsession','Doing something you’ll laugh about later','Napping all day, then pulling an all-nighter']}
+];
+const SAT=['pink','navy','duo','plus','goog','red'];
+const RES={
+ pink:{l:'Pink',t:'Loud, loyal and impossible to ignore. You’re the reason the group chat never sleeps.'},
+ navy:{l:'Dark-blue',t:'Calm outside, chaos-genius inside. People underestimate you exactly once.'},
+ duo:{l:'Yellow-and-orange',t:'Main-character energy. You turn a boring Tuesday into a story.'},
+ plus:{l:'Yellow with plus-sign eyes',t:'Obsessed in the best way. When you like something, you go all in.'},
+ goog:{l:'Orange with googly eyes',t:'Zero filter, full commitment. Your worst ideas somehow turn out best.'},
+ red:{l:'Red with bunny ears',t:'Sleepy by day, unstoppable by night. Nobody knows your schedule, not even you.'}
+};
+const POOL=['Noted.','Nice one.','Logged. Keep going.','Good answer.','You’re on a roll.','Easy.','Okay, okay.','Got it.'];
+const SPECIAL={
+ '6:Daily':'Daily? Respect.','6:Never':'Brave of you to be here.','10:No':'Empty shelf? Free pass to Level 4.','10:Yes':'A fellow collector.',
+ '19:I own one':'Okay, you’re in the club.','19:Never heard of it':'Lucky. Your feed is calmer.','20:Yes, regularly':'Blind box veteran.',
+ '31:Definitely':'Soft power.','36:Plushie':'Hugs win.','37:Sounds too scary':'Scary? Wait till you meet them.','41:Napping all day, then pulling an all-nighter':'A person of culture.'
+};
+
+/* ---------- State ---------- */
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const freshState=()=>({screen:'welcome',qi:0,to:1,answers:{},draft:null,xp:0,awarded:{},cleared:{},streak:0,hist:[],id:uid(),t0:Date.now(),result:null,done:false,shown:0,sync:'idle'});
+const S=freshState();
+let busy=false;
+const qOf=id=>QS.find(q=>q.id===id);
+const lvQs=l=>QS.filter(q=>q.lv===l);
+function save(){
+  try{localStorage.setItem('mm-progress',JSON.stringify(S))}catch(e){}
+}
+
+/* ---------- Backend Submission (Netlify Functions + Netlify Forms backup) ---------- */
+async function submitToBackend(){
+  if(S.sync==='ok'||S.sync==='sending')return;
+  S.sync='sending';
+  save();
+  updateSyncUI();
+  const payload={
+    id:S.id,
+    submittedAt:new Date().toISOString(),
+    durationSec:Math.max(1,Math.round((Date.now()-(S.t0||Date.now()))/1000)),
+    xp:S.xp,
+    result:S.result||'pink',
+    resultLabel:(RES[S.result||'pink']||RES.pink).l,
+    contact:S.answers[40]||'',
+    answeredCount:Object.keys(S.answers).length,
+    answers:S.answers
+  };
+  let savedViaFn=false;
+  try{
+    const res=await fetch('/.netlify/functions/submit',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    if(res.ok)savedViaFn=true;
+  }catch(e){}
+
+  // Also send lightweight backup to Netlify Forms (works even on static Netlify Drop)
+  try{
+    const body=new URLSearchParams({
+      'form-name':'monster-mission',
+      'submission_id':payload.id,
+      'result':payload.resultLabel,
+      'xp':String(payload.xp),
+      'contact':payload.contact,
+      'answers_json':JSON.stringify(payload.answers)
+    });
+    const fres=await fetch('/',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:body.toString()
+    });
+    if(!savedViaFn&&fres.ok)savedViaFn=true;
+  }catch(e){}
+
+  S.sync=savedViaFn?'ok':'err';
+  save();
+  updateSyncUI();
+}
+function updateSyncUI(){
+  const el=$('#syncStatus');
+  if(!el)return;
+  if(S.sync==='ok'){el.className='sync-pill ok';el.textContent='Response recorded ✓';el.disabled=true}
+  else if(S.sync==='sending'){el.className='sync-pill';el.textContent='Saving response…';el.disabled=true}
+  else if(S.sync==='err'){el.className='sync-pill err';el.textContent='Couldn’t reach server — tap to retry';el.disabled=false}
+}
+
+/* ---------- HUD, XP, FX ---------- */
+const fx=$('#fx'),cx=fx.getContext('2d');let parts=[],raf=0;
+function fit(){const r=devicePixelRatio||1;fx.width=innerWidth*r;fx.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',fit);fit();
+function burst(x,y,n=70){
+  if(RM)return;
+  const cols=['#ff7eb6','#ffd23f','#ff8a2b','#33d6a6','#6a8dff','#ff4d52','#fff4de'];
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=4+Math.random()*9;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,r:3+Math.random()*5,c:cols[i%cols.length],rot:Math.random()*6,vr:(Math.random()-.5)*.4,life:70+Math.random()*40})}
+  if(!raf)raf=requestAnimationFrame(tick);
+}
+function tick(){
+  cx.clearRect(0,0,innerWidth,innerHeight);
+  parts=parts.filter(p=>p.life-->0&&p.y<innerHeight+30);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.vx*=.985;p.rot+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.globalAlpha=Math.min(1,p.life/30);cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()}
+  raf=parts.length?requestAnimationFrame(tick):0;
+  if(!raf)cx.clearRect(0,0,innerWidth,innerHeight);
+}
+let shownXP=0,tw=0;
+function tweenXP(){
+  const el=$('#xp');const from=shownXP,to=S.xp,t0=performance.now(),id=++tw;
+  if(RM||from===to){shownXP=to;el.textContent=to;return}
+  const step=()=>{if(id!==tw)return;const k=Math.max(0,Math.min(1,(performance.now()-t0)/500));shownXP=Math.round(from+(to-from)*k);el.textContent=shownXP;if(k<1)requestAnimationFrame(step);else{shownXP=to;el.textContent=to}};
+  requestAnimationFrame(step);
+  const c=$('#xpChip');c.classList.remove('pulse');void c.offsetWidth;c.classList.add('pulse');
+}
+function addXP(n){S.xp+=n;tweenXP()}
+function floatXP(el,txt){
+  if(!el||RM)return;const r=el.getBoundingClientRect();
+  const s=document.createElement('span');s.className='xpfloat';s.textContent=txt;
+  s.style.left=(r.left+r.width/2-24)+'px';s.style.top=(r.top+r.height/2-12)+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),950);
+}
+let bt=0;
+function say(txt,happy){
+  const b=$('#bubble'),m=$('#mo');b.textContent=txt;b.classList.add('on');
+  m.classList.remove('hop');void m.getBoundingClientRect();if(!RM)m.classList.add('hop');
+  m.classList.toggle('happy',!!happy);clearTimeout(bt);bt=setTimeout(()=>{b.classList.remove('on');m.classList.remove('happy')},2600);
+}
+function buildQuest(){
+  $('#quest').innerHTML=[1,2,3,4,5,6,7,8].map(l=>`<div class="seg" data-l="${l}"><i><b></b></i><span>${l===8?'★':l}</span></div>`).join('');
+}
+function hud(){
+  const lvl=S.screen==='q'?QS[S.qi].lv:S.screen==='inter'?S.to:S.screen==='welcome'?1:8;
+  document.querySelectorAll('.seg').forEach(sg=>{
+    const l=+sg.dataset.l,qs=lvQs(l);const n=qs.filter(q=>S.answers[q.id]!==undefined).length;
+    const full=S.cleared[l]||(l===3&&S.cleared[3]);
+    const f=full?1:n/qs.length;
+    sg.querySelector('b').style.width=(f*100)+'%';
+    sg.classList.toggle('done',!!full);sg.classList.toggle('cur',l===lvl&&!full);
+  });
+  const fire=$('#fire');fire.hidden=S.streak<3;$('#fireN').textContent=S.streak;
+}
+
+/* ---------- Flow ---------- */
+function go(n){S.hist.push({screen:S.screen,qi:S.qi,to:S.to});if(S.hist.length>200)S.hist.shift();Object.assign(S,n);S.draft=null;save();render()}
+function back(){const p=S.hist.pop();if(!p)return;S.streak=0;Object.assign(S,p);S.draft=null;save();render()}
+function clearLevel(l,skipped){
+  if(S.cleared[l])return;S.cleared[l]=skipped?'skip':1;addXP(l===8?50:25);
+}
+function commit(q,val,el){
+  const first=S.answers[q.id]===undefined;
+  S.answers[q.id]=val;
+  const has=Array.isArray(val)?val.length>0:(val!==''&&val!==null);
+  if(first&&has){
+    addXP(10);S.streak++;floatXP(el,'+10');
+    if(S.streak%5===0){addXP(5);say('Combo bonus! +5 XP',true)}
+    else{
+      const sp=SPECIAL[q.id+':'+val];
+      if(sp)say(sp,true);else if(Math.random()<.55)say(POOL[Math.floor(Math.random()*POOL.length)],true);
+    }
+    try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
+  }else if(!first&&!Array.isArray(val)&&SPECIAL[q.id+':'+val])say(SPECIAL[q.id+':'+val],true);
+  hud();save();
+}
+function advance(){
+  const q=QS[S.qi];let ni=S.qi+1;
+  if(q.id===10){
+    if(S.answers[10]==='No'){for(let i=11;i<=18;i++)delete S.answers[i];ni=QS.findIndex(x=>x.id===19);clearLevel(3,true)}
+  }
+  if(ni>=QS.length){finish();return}
+  const nq=QS[ni];
+  if(nq.lv!==q.lv){clearLevel(q.lv,false);go({screen:'inter',to:nq.lv,qi:ni});burstSoon()}
+  else go({screen:'q',qi:ni});
+}
+function burstSoon(){setTimeout(()=>burst(innerWidth/2,innerHeight*.3,50),250)}
+function finish(){
+  clearLevel(8,false);
+  const i=qOf(41).o.indexOf(S.answers[41]);S.result=SAT[i>=0?i:0];S.done=true;
+  submitToBackend();
+  go({screen:'reveal'});
+}
+
+/* ---------- Render ---------- */
+const stage=$('#stage');
+function render(){
+  const s=S.screen;
+  $('#hud').hidden=(s==='welcome'||s==='reveal'||s==='result');
+  document.body.dataset.screen=s;
+  stage.innerHTML=s==='welcome'?rWelcome():s==='inter'?rInter():s==='q'?rQ():s==='reveal'?rReveal():rResult();
+  hud();
+  if(s==='result')updateSyncUI();
+  const h=stage.querySelector('h1,h2');if(h){h.setAttribute('tabindex','-1');try{h.focus({preventScroll:true})}catch(e){}}
+  scrollTo(0,0);
+  if(s==='result'&&!S.shown){S.shown=1;save();setTimeout(()=>burst(innerWidth/2,innerHeight*.35,70),300)}
+}
+function badge(l,i=0){return `<div class="badge b${l}" style="--d:${i*.08}s" title="${esc(LV[l].b)}">${l===8?'★':l}</div>`}
+function rWelcome(){
+  return `<section class="card welcome">
+  <div class="logo">Monster<span>Mission</span></div>
+  <p class="sub">Clear 7 levels. Find out which monster you are.</p>
+  ${ghostRow()}
+  <p class="copy">Hey! We’re a team of Ashoka students helping an Indian animation studio find out what Gen Z really wants from cartoon merch. It’s anonymous and there are no wrong answers.</p>
+  <ul class="rules"><li>7 levels</li><li>About 7 minutes</li><li>Finish for a chance to win a plushie</li></ul>
+  <div class="actions"><button class="btn big" data-act="start" type="button">Start mission</button></div>
+  </section>`;
+}
+function rInter(){
+  const l=S.to,m=LV[l],p=S.cleared[l-1];
+  let cl='';
+  if(l>1&&p){const pm=LV[l-1];cl=`<div class="cleared">${badge(l-1)}<div><b>${p==='skip'?'Level '+(l-1)+' skipped':'Level '+(l-1)+' cleared'}</b><span>${p==='skip'?'Empty shelf, free pass. +25 XP':'Badge unlocked: '+esc(pm.b)+'. +25 XP'}</span></div></div>`}
+  let vis='',head='';
+  if(l===4)vis=`<figure>${boxes()}</figure>`;
+  if(l===6)vis=ghostRow();
+  if(l===7){
+    vis=`<figure><img class="reveal-img" src="images/reveal-banner.webp" alt="Tiny Terrors cast reveal" loading="eager"></figure>`;
+    head=`<div class="kick">Meet the</div><div class="tt" aria-label="Tiny Terrors">${[...'Tiny Terrors'].map((c,i)=>c===' '?' ':`<span style="animation-delay:${(i*.07).toFixed(2)}s">${c}</span>`).join('')}</div><div class="kick">from Digitoonz</div>`;
+  }
+  if(l===8){cl=`<div class="cleared">${badge(7)}<div><b>Level 7 cleared</b><span>Badge unlocked: ${esc(LV[7].b)}. +25 XP</span></div></div>`}
+  const flavor=l===7?'Little monsters, big mischief, zero horror.':m.s;
+  return `<section class="card inter">${cl}
+  <div class="stamp" aria-hidden="true">${l===8?'★':'LVL '+l}</div>
+  <h2>${l===8?'Bonus round':esc(m.n)}</h2>${head}
+  <p class="flavor">${esc(flavor)}</p>${vis}
+  <button class="btn big" data-act="go" type="button">${l===8?'Reveal my monster':'Start level '+l}</button>
+  <div class="actions"><button class="btn ghost" data-act="back" type="button">← Back</button><span></span></div>
+  </section>`;
+}
+function rQ(){
+  const q=QS[S.qi],a=S.answers[q.id],m=LV[q.lv];
+  const sel=S.draft||(Array.isArray(a)?a:[]);
+  let hint=q.h||'';
+  if(q.type==='multi')hint=q.max?`Pick up to ${q.max}.`:'Select all that apply.';
+  let body='';
+  if(q.vis)body+=`<figure class="vis">${VIS[q.vis]()}${q.cap?`<figcaption>${esc(q.cap)}</figcaption>`:''}</figure>`;
+  let nextBtn='';
+  if(q.type==='single'||q.type==='duel'){
+    const wide=q.o.some(o=>o.length>26);
+    body+=`<div class="opts${wide?' wide':''}" role="group" aria-label="Answers">${q.o.map((o,i)=>
+      q.pics?`<button type="button" class="opt pic" data-i="${i}" aria-pressed="${a===o}">${q.pics[i]()}<span>${esc(o)}</span></button>`
+      :`<button type="button" class="opt" data-i="${i}" aria-pressed="${a===o}">${esc(o)}</button>`).join('')}</div>`;
+    if(a!==undefined)nextBtn=`<button class="btn mint" data-act="next" type="button">Next →</button>`;
+  }else if(q.type==='mpick'){
+    body+=`<div class="opts two" role="group" aria-label="Answers">${q.o.map((o,i)=>q.k[i]
+      ?`<button type="button" class="opt pic" data-i="${i}" aria-pressed="${a===o}" aria-label="${esc(o)}">${mon(q.k[i])}<span>${esc(q.cap[i])}</span></button>`
+      :`<button type="button" class="opt span" data-i="${i}" aria-pressed="${a===o}">${esc(o)}</button>`).join('')}</div>`;
+    if(a!==undefined)nextBtn=`<button class="btn mint" data-act="next" type="button">Next →</button>`;
+  }else if(q.type==='multi'){
+    body+=`<div class="opts${q.o.some(o=>o.length>26)?' wide':''}" role="group" aria-label="Answers">${q.o.map((o,i)=>`<button type="button" class="opt" data-i="${i}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join('')}</div>`;
+    nextBtn=`<button class="btn mint" data-act="next" id="nx" type="button" ${sel.length?'':'disabled'}>${sel.length?'Lock in '+sel.length:'Pick at least one'}</button>`;
+  }else if(q.type==='scale'){
+    body+=`<div class="pips" role="group" aria-label="Rating from 1 to 5">${[1,2,3,4,5].map(n=>`<button type="button" class="pip" data-n="${n}" aria-pressed="${a===n}" aria-label="${n} of 5">${n}</button>`).join('')}</div><div class="ends"><span>1 · ${esc(q.lo)}</span><span>5 · ${esc(q.hi)}</span></div>`;
+    if(a!==undefined)nextBtn=`<button class="btn mint" data-act="next" type="button">Next →</button>`;
+  }else if(q.type==='text'){
+    body+=`<input class="field" id="tx" type="text" maxlength="160" autocomplete="off" placeholder="${esc(q.ph||'')}" value="${a?esc(a):''}">`;
+    nextBtn=`<button class="btn mint" data-act="next" id="nx" type="button">${a?'Next →':'Skip'}</button>`;
+  }else if(q.type==='num'){
+    body+=`<div class="numwrap"><span class="rs" aria-hidden="true">₹</span><input class="field" id="nm" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Price in rupees" value="${a?esc(a):''}"></div><div class="ptag" aria-hidden="true">₹<span id="tg">${a?Number(a).toLocaleString('en-IN'):'—'}</span></div><div id="wn" aria-live="polite"></div>`;
+    nextBtn=`<button class="btn mint" data-act="next" id="nx" type="button" ${a?'':'disabled'}>Next →</button>`;
+  }
+  return `<section class="card q">
+  <div class="qtop"><span class="qn">Q${q.id}<small>/41</small></span><span class="lvname">${q.lv===8?'Bonus round':'Level '+q.lv+' · '+esc(m.n)}</span></div>
+  ${q.ctx?`<p class="ctx">${esc(q.ctx)}</p>`:''}
+  <h1>${esc(q.t)}</h1>${hint?`<p class="hint">${esc(hint)}</p>`:''}
+  ${body}
+  <div class="actions"><button class="btn ghost" data-act="back" type="button">← Back</button>${nextBtn}</div>
+  </section>`;
+}
+function rReveal(){
+  return `<section class="card reveal">
+  <div class="kick">Level 8 cleared</div>
+  <h1 style="font-size:clamp(26px,7vw,34px)">Your monster is ready.</h1>
+  <p class="flavor">Tap the box to open it.</p>
+  <button class="mbox" id="mbox" data-act="open" type="button" aria-label="Open the mystery box"><svg viewBox="0 0 160 150" aria-hidden="true">${box(24,8,112,'#c59bff')}<g fill="${INK}"><circle cx="30" cy="14" r="2"/></g></svg></button>
+  </section>`;
+}
+function rResult(){
+  const r=RES[S.result||'pink'];
+  const txt=`I cleared Monster Mission and I’m the ${r.l} Tiny Terror. ${r.t} Which one are you?`;
+  const contact=S.answers[40];
+  return `<section class="card result">
+  <div class="kick">You are</div>
+  <div class="hero">${mon(S.result||'pink','hero-img')}</div>
+  <h1 class="rname">${esc(r.l)}</h1>
+  <p class="rtxt">${esc(r.t)}</p>
+  <div class="stats"><div class="stat"><b>${S.xp}</b><span>XP earned</span></div><div class="stat"><b>${Object.keys(S.answers).length}/41</b><span>Answered</span></div><div class="stat"><b>8/8</b><span>Badges</span></div></div>
+  <div class="shelf" aria-label="Badges earned">${[1,2,3,4,5,6,7,8].map((l,i)=>badge(l,i)).join('')}</div>
+  <p class="note">${contact?'You’re in the draw for a plushie. Thanks for playing!':'Thanks for playing! You helped a studio figure out what Gen Z wants.'}</p>
+  <div><button type="button" class="sync-pill" id="syncStatus" data-act="retry">Saving response…</button></div>
+  <div class="share"><input class="field" id="sh" readonly value="${esc(txt)}" aria-label="Text to share"><button class="btn" data-act="copy" type="button">Copy</button></div>
+  </section>`;
+}
+
+/* ---------- Events ---------- */
+stage.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t||!stage.contains(t))return;
+  const act=t.dataset.act;
+  if(act==='start'){go({screen:'inter',to:1,qi:0});say('I’m Mo. Let’s go!',true);return}
+  if(act==='go'){const q=S.to===8?QS.findIndex(x=>x.id===40):S.qi;go({screen:'q',qi:q});return}
+  if(act==='back'){back();return}
+  if(act==='retry'){if(S.sync==='err'){S.sync='idle';submitToBackend()}return}
+  if(act==='copy'){const f=$('#sh');f.select();try{navigator.clipboard.writeText(f.value).then(()=>{t.textContent='Copied'}).catch(()=>{t.textContent='Select + copy'})}catch(er){t.textContent='Select + copy'}return}
+  if(act==='open'){
+    t.classList.add('shake');t.disabled=true;
+    setTimeout(()=>{S.screen='result';S.hist=[];save();render()},RM?0:950);return}
+  const q=QS[S.qi];
+  if(act==='next'){
+    if(busy)return;
+    if(q.type==='multi'){const d=S.draft||S.answers[q.id]||[];if(!d.length)return;commit(q,d.slice(),t)}
+    else if(q.type==='text'){const v=$('#tx').value.trim();commit(q,v,t)}
+    else if(q.type==='num'){const v=$('#nm').value.replace(/\D/g,'');if(!v||+v<=0)return;commit(q,+v,t)}
+    advance();return;
+  }
+  if(t.classList.contains('opt')&&(q.type==='single'||q.type==='duel'||q.type==='mpick')){
+    if(busy)return;busy=true;
+    const v=q.o[+t.dataset.i];
+    stage.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b===t));
+    commit(q,v,t);setTimeout(()=>{busy=false;advance()},RM?0:480);return;
+  }
+  if(t.classList.contains('opt')&&q.type==='multi'){
+    const v=q.o[+t.dataset.i];let d=(S.draft||(Array.isArray(S.answers[q.id])?S.answers[q.id].slice():[])).slice();
+    if(d.includes(v))d=d.filter(x=>x!==v);
+    else if(q.none&&v===q.none)d=[v];
+    else{d=d.filter(x=>x!==q.none);if(!q.max||d.length<q.max)d.push(v);else if(q.max===1)d=[v]}
+    S.draft=d;
+    stage.querySelectorAll('.opt').forEach((b,i)=>{b.setAttribute('aria-pressed',d.includes(q.o[i]));b.classList.toggle('off',!!q.max&&d.length>=q.max&&!d.includes(q.o[i]))});
+    const nx=$('#nx');nx.disabled=!d.length;nx.textContent=d.length?'Lock in '+d.length:'Pick at least one';
+    return;
+  }
+  if(t.classList.contains('pip')){
+    if(busy)return;busy=true;const n=+t.dataset.n;
+    stage.querySelectorAll('.pip').forEach(b=>b.setAttribute('aria-pressed',b===t));
+    commit(q,n,t);setTimeout(()=>{busy=false;advance()},RM?0:480);
+  }
+});
+stage.addEventListener('input',e=>{
+  if(e.target.id==='nm'){
+    const el=e.target,v=el.value.replace(/\D/g,'').slice(0,6);el.value=v;
+    $('#tg').textContent=v?Number(v).toLocaleString('en-IN'):'—';$('#nx').disabled=!v||+v<=0;
+    const q=QS[S.qi],n=+v,A=S.answers;let w='';
+    if(n>0){
+      if(q.id===23&&A[22]&&n<=A[22])w=`A steal usually costs more than your “so cheap” price (₹${A[22].toLocaleString('en-IN')}).`;
+      if(q.id===24&&A[23]&&n<=A[23])w=`“Pricey” usually sits above your “steal” price (₹${A[23].toLocaleString('en-IN')}).`;
+      if(q.id===25&&A[24]&&n<=A[24])w=`A hard no usually sits above your “pricey” price (₹${A[24].toLocaleString('en-IN')}).`;
+      if(q.id===22&&A[23]&&n>=A[23])w=`“So cheap” should sit below your “steal” price (₹${A[23].toLocaleString('en-IN')}).`;
+    }
+    $('#wn').innerHTML=w?`<p class="warn">${esc(w)} Change it, or keep it if that’s really how you feel.</p>`:'';
+  }
+  if(e.target.id==='tx'){const nx=$('#nx');if(nx)nx.textContent=e.target.value.trim()?'Next →':'Skip'}
+});
+stage.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.target.id==='tx'||e.target.id==='nm')){e.preventDefault();const nx=$('#nx');if(nx&&!nx.disabled)nx.click()}
+});
+
+/* ---------- Boot ---------- */
+function start(){
+  let saved=null;
+  try{const r=localStorage.getItem('mm-progress');if(r){const p=JSON.parse(r);if(p&&p.id)saved=p}}catch(e){}
+  buildQuest();
+  if(saved){Object.assign(S,saved);S.draft=null;shownXP=S.xp;$('#xp').textContent=S.xp;if(S.screen==='q'||S.screen==='inter')setTimeout(()=>say('Welcome back! Picking up where you left off.',true),400)}
+  render();
+  if(S.done&&S.sync!=='ok')submitToBackend();
+}
+start();
+})();
+</script>
+</body>
+</html>
